@@ -64,7 +64,7 @@ export default function Home() {
               {[
                 { k: 'صفوف دراسية', v: db.grades.length },
                 { k: 'كورس متاح', v: courses.length },
-                { k: 'ساعة محتوى', v: Math.round(totalMinutes / 3600) },
+                { k: 'ساعة فيديو تعليمي', v: Math.round(totalMinutes / 3600) },
               ].map((s) => (
                 <div key={s.k}>
                   <dt className="text-[11px] text-white/50">{s.k}</dt>
