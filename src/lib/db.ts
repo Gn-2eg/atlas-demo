@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import type { DB, Attempt, LectureProgress } from '@/data/types';
 import { GRADES } from '@/data/curriculum';
 import { COURSES, LECTURES } from '@/data/courses';
@@ -90,7 +91,7 @@ const listeners = new Set<() => void>();
 
 function load(): DB {
   try {
-    const raw = localStorage.getItem(DB_KEY);
+    const raw = storage.getItem(DB_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed && parsed.version === DB_VERSION) return parsed;
@@ -100,7 +101,7 @@ function load(): DB {
   }
   const seed = buildSeed();
   try {
-    localStorage.setItem(DB_KEY, JSON.stringify(seed));
+    storage.setItem(DB_KEY, JSON.stringify(seed));
   } catch {
     /* ignore */
   }
@@ -123,7 +124,7 @@ export function mutate(fn: (db: DB) => void) {
   fn(next);
   state = next;
   try {
-    localStorage.setItem(DB_KEY, JSON.stringify(next));
+    storage.setItem(DB_KEY, JSON.stringify(next));
   } catch {
     /* storage full or blocked: keep working in memory */
   }
@@ -133,7 +134,7 @@ export function mutate(fn: (db: DB) => void) {
 export function resetDemo() {
   state = buildSeed();
   try {
-    localStorage.setItem(DB_KEY, JSON.stringify(state));
+    storage.setItem(DB_KEY, JSON.stringify(state));
   } catch {
     /* ignore */
   }

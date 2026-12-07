@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { cn } from './ui';
 import { fmtDuration } from '@/lib/format';
+import { assetUrl } from '@/lib/standalone';
 
 export default function VideoPlayer({
   src, watermark, startAt = 0, onProgress, onEnded, className,
@@ -79,7 +80,7 @@ export default function VideoPlayer({
   return (
     <div className={cn('group relative overflow-hidden rounded-xl2 border border-line bg-navy-deep', className)}>
       <div className="relative aspect-video w-full">
-        <video ref={ref} src={src} className="h-full w-full bg-black object-contain" playsInline preload="metadata" muted={muted} onClick={toggle} />
+        <video ref={ref} src={assetUrl(src)} className="h-full w-full bg-black object-contain" playsInline preload="metadata" muted={muted} onClick={toggle} />
         {watermark && (
           <div className="pointer-events-none absolute inset-0 select-none">
             <span className="absolute end-4 top-4 rounded bg-black/35 px-2 py-1 text-[10px] font-semibold tracking-wide text-white/70">{watermark}</span>

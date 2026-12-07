@@ -11,6 +11,7 @@ import { CoverArt } from '@/components/art';
 import Icon from '@/components/Icon';
 import VideoPlayer from '@/components/VideoPlayer';
 import { Button, EmptyState, Field, Progress, Tabs, Textarea, cn, useToast } from '@/components/ui';
+import { STANDALONE } from '@/lib/standalone';
 
 export function MyCoursesPage() {
   const db = useSyncExternalStore(subscribe, getDB);
@@ -163,7 +164,7 @@ export function LecturePage() {
               onClick={() => { completeLecture(user.id, lecture.id); toast('تم تسجيل إتمام المحاضرة +20 XP'); }}>
               <Icon name="check" className="h-4 w-4" /> {progress?.completed ? 'مكتملة' : 'تسجيل إتمام المحاضرة'}
             </Button>
-            {lecture.pdf && (
+            {lecture.pdf && !STANDALONE && (
               <>
                 <a href={lecture.pdf.url} target="_blank" rel="noreferrer" className="btn-outline btn-sm"><Icon name="file" className="h-4 w-4" /> فتح المذكرة PDF</a>
                 <a href={lecture.pdf.url} download className="btn-ghost btn-sm"><Icon name="download" className="h-4 w-4" /> تحميل</a>

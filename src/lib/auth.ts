@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useSyncExternalStore } from 'react';
 import { getDB, mutate, subscribe as subscribeDB } from './db';
 
@@ -7,7 +8,7 @@ const listeners = new Set<() => void>();
 
 function read(): string | null {
   try {
-    return localStorage.getItem(SESSION_KEY);
+    return storage.getItem(SESSION_KEY);
   } catch {
     return null;
   }
@@ -21,7 +22,7 @@ export function getCurrentUserId(): string | null {
 export function signIn(userId: string) {
   current = userId;
   try {
-    localStorage.setItem(SESSION_KEY, userId);
+    storage.setItem(SESSION_KEY, userId);
   } catch {
     /* ignore */
   }
@@ -30,7 +31,7 @@ export function signIn(userId: string) {
 export function signOut() {
   current = null;
   try {
-    localStorage.removeItem(SESSION_KEY);
+    storage.removeItem(SESSION_KEY);
   } catch {
     /* ignore */
   }
