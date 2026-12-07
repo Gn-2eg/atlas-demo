@@ -50,10 +50,10 @@ export default function CourseCard({ course, compact = false }: { course: Course
             </div>
           </div>
         ) : (
-          <div className="mt-auto flex items-end justify-between pt-4">
-            <div>
-              <span className="font-display text-xl text-ink">{fmtMoney(course.price)}</span>
-              {course.oldPrice && <span className="ms-2 text-[11px] text-muted line-through">{fmtMoney(course.oldPrice)}</span>}
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-xl leading-none text-ink">{fmtMoney(course.price)}</span>
+              {course.oldPrice && <span className="text-[11px] text-muted line-through">{fmtMoney(course.oldPrice)}</span>}
             </div>
             <span className={cn('text-[12px] font-bold text-gold-deep', 'group-hover:underline')}>التفاصيل</span>
           </div>
