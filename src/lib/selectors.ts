@@ -9,15 +9,27 @@ export function hasCourseAccess(db: DB, userId: string | undefined, courseId: st
   if (!userId) return false;
   const subs = subsOf(db, userId).filter(live);
   if (subs.some((s) => s.kind === 'course' && s.targetId === courseId)) return true;
-  if (subs.some((s) => s.kind === 'term' || s.kind === 'year' || s.kind === 'monthly')) return true;
-  const freeLecture = db.lectures.find((l) => l.courseId === courseId && l.free);
-  if (freeLecture && subs.length === 0) return false;
-  return subs.length > 0;
+  // only whole-term / whole-year / monthly plans unlock every course;
+  // a single-lecture purchase must not open the rest of the catalogue
+  return subs.some((s) => s.kind === 'term' || s.kind === 'year' || s.kind === 'monthly');
+}
+
+export function lectureSub(db: DB, userId: string | undefined, lectureId: string): boolean {
+  return subsOf(db, userId).filter(live).some((s) => s.kind === 'lecture' && s.targetId === lectureId);
+}
+
+export function lecturePrice(db: DB, lecture: Lecture): number {
+  if (typeof lecture.price === 'number' && lecture.price > 0) return lecture.price;
+  const course = courseOf(db, lecture.courseId);
+  const count = lecturesOf(db, lecture.courseId).length || 1;
+  const raw = (course?.price ?? 0) / count;
+  return Math.max(20, Math.round(raw / 5) * 5);
 }
 
 export function hasLectureAccess(db: DB, userId: string | undefined, lecture: Lecture): boolean {
   if (lecture.free) return true;
-  return hasCourseAccess(db, userId, lecture.courseId);
+  if (hasCourseAccess(db, userId, lecture.courseId)) return true;
+  return lectureSub(db, userId, lecture.id);
 }
 
 export function lecturesOf(db: DB, courseId: string): Lecture[] {

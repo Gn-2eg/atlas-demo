@@ -160,6 +160,7 @@ const STUDENT_NAV: NavGroup[] = [
   { title: 'التعلم', items: [
     { to: '/app', label: 'لوحتي', icon: 'grid' },
     { to: '/app/courses', label: 'كورساتي', icon: 'book' },
+    { to: '/app/homework', label: 'واجباتي', icon: 'file' },
     { to: '/app/exams', label: 'الامتحانات', icon: 'exam' },
     { to: '/app/calendar', label: 'التقويم الدراسي', icon: 'calendar' },
   ] },
@@ -191,6 +192,7 @@ const TEACHER_NAV: NavGroup[] = [
   ] },
   { title: 'المحتوى', items: [
     { to: '/teacher/courses', label: 'الكورسات', icon: 'book' },
+    { to: '/teacher/curriculum', label: 'الصفوف والمناهج', icon: 'list' },
     { to: '/teacher/lectures', label: 'المحاضرات والفيديوهات', icon: 'video' },
     { to: '/teacher/exams', label: 'الامتحانات', icon: 'exam' },
     { to: '/teacher/questions', label: 'بنك الأسئلة', icon: 'file' },
@@ -215,6 +217,7 @@ const PARENT_NAV: NavGroup[] = [
     { to: '/parent', label: 'نظرة عامة', icon: 'grid' },
     { to: '/parent/reports', label: 'تقارير التقدم', icon: 'chart' },
     { to: '/parent/attendance', label: 'الحضور والاشتراكات', icon: 'calendar' },
+    { to: '/parent/notifications', label: 'الإشعارات', icon: 'bell' },
   ] },
 ];
 
