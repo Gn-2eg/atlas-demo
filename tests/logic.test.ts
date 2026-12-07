@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDB, resetDemo } from '@/lib/db';
-import { activateCode, checkAnswer, gradeAttempt, purchase } from '@/lib/actions';
-import { hasCourseAccess, subsOf, walletBalance } from '@/lib/selectors';
+import { activateCode, checkAnswer, deleteGrade, gradeAttempt, purchase, saveGroupSlots, upsertLesson } from '@/lib/actions';
+import { hasCourseAccess, hasLectureAccess, lecturePrice, subsOf, walletBalance } from '@/lib/selectors';
 import type { Question } from '@/data/types';
 
 const STUDENT = 'u-student';
@@ -138,5 +138,69 @@ describe('بيانات العرض', () => {
     expect(db.lectures.length).toBe(29);
     expect(db.questions.length).toBe(104);
     expect(db.users.filter((u) => u.role === 'student').length).toBe(3);
+  });
+});
+
+describe('شراء محاضرة منفردة', () => {
+  it('سعر المحاضرة مشتق من سعر الكورس وعدد محاضراته', () => {
+    const db = getDB();
+    const lecture = db.lectures.find((l) => !l.free)!;
+    const price = lecturePrice(db, lecture);
+    expect(price).toBeGreaterThan(0);
+    expect(price % 5).toBe(0);
+  });
+
+  it('شراء محاضرة واحدة يفتحها دون فتح الكورس كله', () => {
+    const db = getDB();
+    const lecture = db.lectures.find((l) => !l.free)!;
+    const other = db.lectures.find((l) => !l.free && l.courseId !== lecture.courseId)!;
+    const withoutSubs = { ...db, subscriptions: [] };
+    expect(hasLectureAccess(withoutSubs, STUDENT, lecture)).toBe(false);
+
+    const res = purchase({
+      userId: STUDENT,
+      items: [{ kind: 'lecture', targetId: lecture.id, label: 'محاضرة', amount: lecturePrice(db, lecture) }],
+      method: 'fawry',
+    });
+    expect(res.ok).toBe(true);
+
+    const after = getDB();
+    const onlyLectureSub = { ...after, subscriptions: after.subscriptions.filter((s) => s.kind === 'lecture') };
+    expect(onlyLectureSub.subscriptions.some((s) => s.targetId === lecture.id)).toBe(true);
+    expect(hasLectureAccess(onlyLectureSub, STUDENT, lecture)).toBe(true);
+    expect(hasLectureAccess(onlyLectureSub, STUDENT, other)).toBe(false);
+  });
+});
+
+describe('شجرة المنهج', () => {
+  it('يضيف درساً إلى وحدة قائمة', () => {
+    const db = getDB();
+    const grade = db.grades[0];
+    const subject = grade.terms[0].subjects[0];
+    const unit = subject.units[0];
+    const before = unit.lessons.length;
+    upsertLesson(grade.id, 't1', subject.id, unit.id, { id: 'ls-test', title: 'درس اختباري' });
+    const after = getDB().grades.find((g) => g.id === grade.id)!.terms[0].subjects[0].units[0];
+    expect(after.lessons.length).toBe(before + 1);
+    expect(after.lessons.some((l) => l.id === 'ls-test')).toBe(true);
+  });
+
+  it('يرفض حذف صف عليه طلاب', () => {
+    const db = getDB();
+    const gradeWithStudents = db.grades.find((g) => db.users.some((u) => u.gradeId === g.id))!;
+    const res = deleteGrade(gradeWithStudents.id);
+    expect(res.ok).toBe(false);
+    expect(getDB().grades.some((g) => g.id === gradeWithStudents.id)).toBe(true);
+  });
+});
+
+describe('مواعيد السنتر', () => {
+  it('يحفظ مواعيد المجموعة', () => {
+    const db = getDB();
+    const group = db.groups[0];
+    saveGroupSlots(group.id, [{ day: 'الأحد', time: '6:30 م' }]);
+    const after = getDB().groups.find((g) => g.id === group.id)!;
+    expect(after.slots).toHaveLength(1);
+    expect(after.slots[0].time).toBe('6:30 م');
   });
 });

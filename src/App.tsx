@@ -25,8 +25,11 @@ import { StudentsAdmin, SubscriptionsAdmin, AssistantsAdmin } from './pages/teac
 import { CodesAdmin, CouponsAdmin, AnnouncementsAdmin } from './pages/teacher/Growth';
 import { SupportAdmin, ReportsAdmin, ActivityAdmin, SettingsAdmin } from './pages/teacher/Ops';
 import CenterAdmin from './pages/teacher/Center';
+import CurriculumAdmin from './pages/teacher/Curriculum';
 
 import ParentDashboard from './pages/parent/Parent';
+import ParentNotifications from './pages/parent/Notifications';
+import HomeworkPage from './pages/student/Homework';
 
 function Guard({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
   const user = useCurrentUser();
@@ -70,6 +73,7 @@ export default function App() {
         <Route path="/app" element={<Guard roles={['student']}><AppLayout /></Guard>}>
           <Route index element={<StudentDashboard />} />
           <Route path="courses" element={<MyCoursesPage />} />
+          <Route path="homework" element={<HomeworkPage />} />
           <Route path="lecture/:lectureId" element={<LecturePage />} />
           <Route path="exams" element={<ExamsPage />} />
           <Route path="exam/:examId" element={<ExamPage />} />
@@ -108,12 +112,14 @@ export default function App() {
           <Route path="activity" element={<ActivityAdmin />} />
           <Route path="settings" element={<SettingsAdmin />} />
           <Route path="center" element={<CenterAdmin />} />
+          <Route path="curriculum" element={<CurriculumAdmin />} />
         </Route>
 
         <Route path="/parent" element={<Guard roles={['parent']}><AppLayout /></Guard>}>
           <Route index element={<ParentDashboard />} />
           <Route path="reports" element={<ParentDashboard tab="reports" />} />
           <Route path="attendance" element={<ParentDashboard tab="attendance" />} />
+          <Route path="notifications" element={<ParentNotifications />} />
         </Route>
       </Routes>
     </ToastProvider>

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { getDB, resetDemo, subscribe } from '@/lib/db';
 import { useCurrentUser, signOut } from '@/lib/auth';
 import { activateCode, createTicket, markNotificationsRead, purchase, replyTicket, revokeSession, updateProfile, type PurchaseItem } from '@/lib/actions';
-import { subsOf, visibleNotifications, walletBalance, gradeName } from '@/lib/selectors';
+import { subsOf, visibleNotifications, walletBalance, gradeName, lecturePrice } from '@/lib/selectors';
 import { fmtDate, fmtDateTime, fmtMoney, timeAgo } from '@/lib/format';
 import { CoverArt } from '@/components/art';
 import Icon from '@/components/Icon';
@@ -107,6 +107,12 @@ export function StorePage() {
 
   useEffect(() => {
     const item = params.get('item');
+    if (item?.startsWith('lecture:')) {
+      const l = db.lectures.find((x) => x.id === item.slice(8));
+      const c = l ? db.courses.find((x) => x.id === l.courseId) : undefined;
+      if (l && c) setCheckout({ open: true, title: `شراء محاضرة: ${l.title}`, items: [{ kind: 'lecture', targetId: l.id, label: `محاضرة: ${l.title}`, amount: lecturePrice(db, l) }] });
+      return;
+    }
     if (item?.startsWith('course:')) {
       const c = db.courses.find((x) => x.id === item.slice(7));
       if (c) setCheckout({ open: true, title: `شراء: ${c.title}`, items: [{ kind: 'course', targetId: c.id, label: c.title, amount: c.price }] });

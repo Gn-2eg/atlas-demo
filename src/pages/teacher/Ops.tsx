@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { getDB, subscribe } from '@/lib/db';
 import { closeTicket, replyTicket, saveSettings } from '@/lib/actions';
-import { gradeName, studentStats, teacherStats } from '@/lib/selectors';
+import { gradeName, hasLectureAccess, studentStats, teacherStats } from '@/lib/selectors';
 import { fmtDate, fmtDateTime, fmtMoney, timeAgo } from '@/lib/format';
 import type { Settings } from '@/data/types';
 import Icon from '@/components/Icon';
@@ -94,6 +94,23 @@ export function ReportsAdmin() {
     return [...map.entries()];
   }, [db.transactions]);
 
+  const watchRows = useMemo(() => db.lectures.filter((l) => l.published).map((l) => {
+    const eligible = db.users.filter((u) => u.role === 'student' && hasLectureAccess(db, u.id, l)).length;
+    const rows = db.progress.filter((p) => p.lectureId === l.id);
+    const opened = rows.length;
+    const completed = rows.filter((p) => p.completed).length;
+    const avgPosition = rows.length
+      ? Math.round(rows.reduce((a, p) => a + Math.min(100, Math.round((p.positionSec / Math.max(1, l.durationSec)) * 100)), 0) / rows.length)
+      : 0;
+    return {
+      id: l.id,
+      title: l.title,
+      course: db.courses.find((c) => c.id === l.courseId)?.title ?? '',
+      eligible, opened, completed, avgPosition,
+      completion: opened ? Math.round((completed / opened) * 100) : 0,
+    };
+  }), [db]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -107,6 +124,7 @@ export function ReportsAdmin() {
             return [u.name, gradeName(db, u.gradeId), u.phone, u.xp, db.subscriptions.filter((x) => x.studentId === u.id).length, st.attempts, st.avg];
           })]);
           else if (tab === 'revenue') downloadCsv('atlas-revenue.csv', [['الإيصال', 'التاريخ', 'الطريقة', 'الإجمالي', 'الخصم', 'الحالة'], ...db.transactions.map((t) => [t.receiptNo, t.createdAt.slice(0, 10), t.method, t.total, t.discount, t.status])]);
+          else if (tab === 'watch') downloadCsv('atlas-lectures-watch.csv', [['المحاضرة', 'الكورس', 'طلاب لديهم وصول', 'فتحوا', 'أكملوا', 'نسبة الإكمال من الفتح', 'متوسط موضع المشاهدة %'], ...watchRows.map((r) => [r.title, r.course, r.eligible, r.opened, r.completed, r.completion, r.avgPosition])]);
           else downloadCsv('atlas-results.csv', [['الطالب', 'الامتحان', 'الدرجة', 'من', '%', 'التاريخ'], ...db.attempts.filter((a) => a.status === 'submitted').map((a) => [db.users.find((u) => u.id === a.studentId)?.name ?? '', db.exams.find((e) => e.id === a.examId)?.title ?? '', a.score, a.maxScore, a.maxScore ? Math.round((a.score / a.maxScore) * 100) : 0, (a.submittedAt ?? '').slice(0, 10)])]);
           toast('تم تصدير الملف');
         }}><Icon name="download" className="h-4 w-4" /> تصدير CSV</Button>
@@ -119,7 +137,7 @@ export function ReportsAdmin() {
         <div className="card p-4"><p className="text-[11.5px] text-muted">اشتراكات نشطة</p><p className="mt-1 font-display text-2xl text-ink">{s.subs}</p></div>
       </div>
 
-      <Tabs tabs={[{ id: 'students', label: 'الطلاب' }, { id: 'revenue', label: 'الإيرادات' }, { id: 'results', label: 'النتائج' }]} active={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'students', label: 'الطلاب' }, { id: 'revenue', label: 'الإيرادات' }, { id: 'results', label: 'النتائج' }, { id: 'watch', label: 'مشاهدة المحاضرات' }]} active={tab} onChange={setTab} />
 
       {tab === 'students' && (
         <>
@@ -179,6 +197,32 @@ export function ReportsAdmin() {
             </table>
           </div>
         </div>
+      )}
+
+      {tab === 'watch' && (
+        <>
+          <div className="card p-4 text-[11.5px] leading-6 text-ink/65">
+            الأرقام محسوبة من سجلات المشاهدة داخل هذه النسخة: «فتحوا» = طلاب بدأوا تشغيل المحاضرة، «أكملوا» = سجّلوا إتمامها.
+          </div>
+          <div className="table-wrap">
+            <table className="data">
+              <thead><tr><th>المحاضرة</th><th>الكورس</th><th>لديهم وصول</th><th>فتحوا</th><th>أكملوا</th><th>نسبة الإكمال</th><th>متوسط موضع المشاهدة</th></tr></thead>
+              <tbody>
+                {watchRows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="font-semibold text-ink/85">{r.title}</td>
+                    <td className="text-ink/60">{r.course}</td>
+                    <td>{r.eligible}</td>
+                    <td>{r.opened}</td>
+                    <td>{r.completed}</td>
+                    <td><Badge tone={r.completion >= 60 ? 'ok' : r.completion > 0 ? 'warn' : 'neutral'}>{r.completion}%</Badge></td>
+                    <td>{r.avgPosition}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {tab === 'results' && (

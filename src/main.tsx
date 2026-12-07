@@ -11,3 +11,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </HashRouter>
   </React.StrictMode>,
 );
+
+// PWA: cache the app shell so the demo opens without a network.
+if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${(import.meta as any).env?.BASE_URL ?? './'}sw.js`).catch(() => undefined);
+  });
+}

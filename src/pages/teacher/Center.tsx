@@ -1,9 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { getDB, subscribe } from '@/lib/db';
-import { deleteCenterStudent, linkCenterToPlatform, saveAttendance, upsertCenterStudent } from '@/lib/actions';
+import { deleteCenterStudent, linkCenterToPlatform, saveAttendance, saveGroupSlots, upsertCenterStudent } from '@/lib/actions';
 import { gradeName } from '@/lib/selectors';
 import { fmtDate, fmtMoney } from '@/lib/format';
-import type { CenterStudent, GradeId } from '@/data/types';
+import type { CenterGroup, CenterStudent, GradeId } from '@/data/types';
 import Icon from '@/components/Icon';
 import { Badge, Button, Confirm, Field, Input, Modal, Select, Tabs, cn, useToast } from '@/components/ui';
 
@@ -18,6 +18,7 @@ export default function CenterAdmin() {
   const [date, setDate] = useState(today());
   const [marks, setMarks] = useState<Record<string, 'present' | 'absent' | 'late'>>({});
   const [add, setAdd] = useState<CenterStudent | null>(null);
+  const [editGroup, setEditGroup] = useState<CenterGroup | null>(null);
   const [del, setDel] = useState<string | null>(null);
   const group = db.groups.find((g) => g.id === groupId);
   const roster = db.centerStudents.filter((s) => s.groupId === groupId);
@@ -51,6 +52,17 @@ export default function CenterAdmin() {
           </button>
         ))}
       </div>
+
+      {group && (
+        <div className="card flex flex-wrap items-center justify-between gap-2 p-3">
+          <p className="text-[11.5px] text-ink/70">
+            مواعيد {group.name}: {group.slots.length ? group.slots.map((s) => `${s.day} ${s.time}`).join(' · ') : 'لا مواعيد مسجلة'}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setEditGroup({ ...group, slots: group.slots.map((s) => ({ ...s })) })}>
+            <Icon name="calendar" className="h-4 w-4" /> تعديل المواعيد
+          </Button>
+        </div>
+      )}
 
       {group && (
         <>
@@ -194,6 +206,48 @@ export default function CenterAdmin() {
           </div>
         </Modal>
       )}
+
+      <Modal open={Boolean(editGroup)} onClose={() => setEditGroup(null)} title="مواعيد المجموعة"
+        footer={<><Button variant="ghost" onClick={() => setEditGroup(null)}>إلغاء</Button>
+          <Button onClick={() => {
+            if (!editGroup) return;
+            saveGroupSlots(editGroup.id, editGroup.slots.filter((s) => s.time.trim()));
+            toast('تم حفظ المواعيد');
+            setEditGroup(null);
+          }}>حفظ</Button></>}>
+        {editGroup && (
+          <div className="space-y-3">
+            <Field label="اسم المجموعة"><Input value={editGroup.name} onChange={(e) => setEditGroup({ ...editGroup, name: e.target.value })} /></Field>
+            <Field label="القاعة"><Input value={editGroup.room} onChange={(e) => setEditGroup({ ...editGroup, room: e.target.value })} /></Field>
+            <div>
+              <p className="mb-1.5 text-[12px] font-semibold text-ink/80">المواعيد الأسبوعية</p>
+              <div className="space-y-2">
+                {editGroup.slots.map((slot, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Select value={slot.day} onChange={(e) => {
+                      const next = editGroup.slots.map((x, j) => (j === i ? { ...x, day: e.target.value } : x));
+                      setEditGroup({ ...editGroup, slots: next });
+                    }} className="w-28">
+                      {['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'].map((d) => <option key={d} value={d}>{d}</option>)}
+                    </Select>
+                    <Input value={slot.time} placeholder="5:00 م" onChange={(e) => {
+                      const next = editGroup.slots.map((x, j) => (j === i ? { ...x, time: e.target.value } : x));
+                      setEditGroup({ ...editGroup, slots: next });
+                    }} />
+                    <Button variant="ghost" size="sm" onClick={() => setEditGroup({ ...editGroup, slots: editGroup.slots.filter((_, j) => j !== i) })}>
+                      <Icon name="trash" className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                {!editGroup.slots.length && <p className="text-[11.5px] text-muted">لا مواعيد — أضف موعداً.</p>}
+              </div>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => setEditGroup({ ...editGroup, slots: [...editGroup.slots, { day: 'السبت', time: '' }] })}>
+                <Icon name="plus" className="h-4 w-4" /> موعد جديد
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Confirm open={Boolean(del)} title="حذف طالب من السنتر" onCancel={() => setDel(null)} onConfirm={() => { if (del) { deleteCenterStudent(del); toast('تم الحذف'); } setDel(null); }} />
     </div>

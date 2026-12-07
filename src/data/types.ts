@@ -1,7 +1,7 @@
 // ATLAS demo data model. All data is fictional demo content for a client presentation.
 
 export type Role = 'student' | 'teacher' | 'parent' | 'assistant';
-export type GradeId = 'prep1' | 'prep2' | 'prep3' | 'sec1' | 'sec2' | 'sec3';
+export type GradeId = 'prep1' | 'prep2' | 'prep3' | 'sec1' | 'sec2' | 'sec3' | (string & {});
 export type TermId = 't1' | 't2';
 
 export interface User {
@@ -90,6 +90,8 @@ export interface Lecture {
   free: boolean;
   published: boolean;
   lockUntilExamPassed: boolean;
+  /** demo price for buying this single lecture */
+  price?: number;
 }
 
 export type QuestionType = 'mcq' | 'truefalse' | 'essay' | 'map';

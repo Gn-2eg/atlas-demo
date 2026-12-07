@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getDB, subscribe } from '@/lib/db';
 import { useCurrentUser } from '@/lib/auth';
 import {
-  courseOf, courseProgress, examStatus, hasLectureAccess, lecturesOf, subsOf,
+  courseOf, courseProgress, examStatus, hasLectureAccess, lecturePrice, lecturesOf, subsOf,
 } from '@/lib/selectors';
 import { completeLecture, savePosition, submitHomework } from '@/lib/actions';
 import { fmtDate, fmtMinutes } from '@/lib/format';
@@ -109,9 +109,10 @@ export function LecturePage() {
       <div className="mx-auto max-w-xl py-10 text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sand text-ink/50"><Icon name="lock" className="h-6 w-6" /></span>
         <h1 className="mt-4 font-display text-2xl text-ink">هذه المحاضرة ضمن كورس مغلق</h1>
-        <p className="mt-2 text-[13px] leading-7 text-ink/60">اشترك في «{course.title}» لفتح المحاضرة. سعر الاشتراك التجريبي {course.price} ج.م.</p>
-        <div className="mt-5 flex justify-center gap-2">
-          <Link to={`/app/store?item=course:${course.id}`} className="btn-primary">اشترك الآن</Link>
+        <p className="mt-2 text-[13px] leading-7 text-ink/60">اشترك في «{course.title}» بـ {course.price} ج.م، أو اشترِ هذه المحاضرة وحدها بـ {lecturePrice(db, lecture)} ج.م.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link to={`/app/store?item=course:${course.id}`} className="btn-primary">اشترك في الكورس</Link>
+          <Link to={`/app/store?item=lecture:${lecture.id}`} className="btn-gold">شراء هذه المحاضرة · {lecturePrice(db, lecture)} ج.م</Link>
           <Link to={`/courses/${course.id}`} className="btn-outline">تفاصيل الكورس</Link>
         </div>
       </div>

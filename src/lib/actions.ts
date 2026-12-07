@@ -1,4 +1,4 @@
-import type { AnswerRecord, Attempt, DB, Exam, GradeId, PayMethod, Question, Settings, SubKind, User } from '@/data/types';
+import type { AnswerRecord, Attempt, DB, Exam, GradeId, PayMethod, Question, Settings, SubKind, TermId, User } from '@/data/types';
 import { getDB, mutate } from './db';
 
 const now = () => new Date().toISOString();
@@ -480,5 +480,112 @@ export function linkCenterToPlatform(centerStudentId: string, userId: string | n
   mutate((d) => {
     const s = d.centerStudents.find((x) => x.id === centerStudentId);
     if (s) s.platformUserId = userId;
+  });
+}
+
+// ---------- curriculum tree (grades / subjects / units / lessons) ----------
+
+export function upsertGrade(grade: DB['grades'][number]) {
+  mutate((d) => {
+    const i = d.grades.findIndex((g) => g.id === grade.id);
+    if (i >= 0) d.grades[i] = grade;
+    else d.grades.push(grade);
+    log(d, 'u-teacher', 'أ/ عماد عادل', i >= 0 ? 'عدّل صفاً' : 'أضاف صفاً', grade.name, 'content');
+  });
+}
+
+export function deleteGrade(gradeId: string): { ok: boolean; message: string } {
+  const db = getDB();
+  if (db.users.some((u) => u.gradeId === gradeId) || db.courses.some((c) => c.gradeId === gradeId)) {
+    return { ok: false, message: 'لا يمكن حذف صف عليه طلاب أو كورسات. انقلهم أولاً.' };
+  }
+  mutate((d) => {
+    d.grades = d.grades.filter((g) => g.id !== gradeId);
+    log(d, 'u-teacher', 'أ/ عماد عادل', 'حذف صفاً', gradeId, 'content');
+  });
+  return { ok: true, message: 'تم حذف الصف.' };
+}
+
+function gradeTerm(d: DB, gradeId: GradeId, termId: TermId) {
+  const grade = d.grades.find((g) => g.id === gradeId);
+  return grade?.terms.find((t) => t.id === termId);
+}
+
+export function upsertSubject(gradeId: GradeId, termId: TermId, subject: DB['grades'][number]['terms'][number]['subjects'][number]) {
+  mutate((d) => {
+    const term = gradeTerm(d, gradeId, termId);
+    if (!term) return;
+    const i = term.subjects.findIndex((s) => s.id === subject.id);
+    if (i >= 0) term.subjects[i] = subject;
+    else term.subjects.push(subject);
+    log(d, 'u-teacher', 'أ/ عماد عادل', i >= 0 ? 'عدّل مادة' : 'أضاف مادة', subject.name, 'content');
+  });
+}
+
+export function deleteSubject(gradeId: GradeId, termId: TermId, subjectId: string) {
+  mutate((d) => {
+    const term = gradeTerm(d, gradeId, termId);
+    if (!term) return;
+    term.subjects = term.subjects.filter((s) => s.id !== subjectId);
+    log(d, 'u-teacher', 'أ/ عماد عادل', 'حذف مادة', subjectId, 'content');
+  });
+}
+
+export function upsertUnit(gradeId: GradeId, termId: TermId, subjectId: string, unit: DB['grades'][number]['terms'][number]['subjects'][number]['units'][number]) {
+  mutate((d) => {
+    const subject = gradeTerm(d, gradeId, termId)?.subjects.find((s) => s.id === subjectId);
+    if (!subject) return;
+    const i = subject.units.findIndex((u) => u.id === unit.id);
+    if (i >= 0) subject.units[i] = unit;
+    else subject.units.push(unit);
+    log(d, 'u-teacher', 'أ/ عماد عادل', i >= 0 ? 'عدّل وحدة' : 'أضاف وحدة', unit.title, 'content');
+  });
+}
+
+export function deleteUnit(gradeId: GradeId, termId: TermId, subjectId: string, unitId: string) {
+  mutate((d) => {
+    const subject = gradeTerm(d, gradeId, termId)?.subjects.find((s) => s.id === subjectId);
+    if (!subject) return;
+    subject.units = subject.units.filter((u) => u.id !== unitId);
+    log(d, 'u-teacher', 'أ/ عماد عادل', 'حذف وحدة', unitId, 'content');
+  });
+}
+
+export function upsertLesson(gradeId: GradeId, termId: TermId, subjectId: string, unitId: string, lesson: { id: string; title: string; summary?: string }) {
+  mutate((d) => {
+    const unit = gradeTerm(d, gradeId, termId)?.subjects.find((s) => s.id === subjectId)?.units.find((u) => u.id === unitId);
+    if (!unit) return;
+    const i = unit.lessons.findIndex((l) => l.id === lesson.id);
+    if (i >= 0) unit.lessons[i] = lesson;
+    else unit.lessons.push(lesson);
+    log(d, 'u-teacher', 'أ/ عماد عادل', i >= 0 ? 'عدّل درساً' : 'أضاف درساً', lesson.title, 'content');
+  });
+}
+
+export function deleteLesson(gradeId: GradeId, termId: TermId, subjectId: string, unitId: string, lessonId: string) {
+  mutate((d) => {
+    const unit = gradeTerm(d, gradeId, termId)?.subjects.find((s) => s.id === subjectId)?.units.find((u) => u.id === unitId);
+    if (!unit) return;
+    unit.lessons = unit.lessons.filter((l) => l.id !== lessonId);
+    log(d, 'u-teacher', 'أ/ عماد عادل', 'حذف درساً', lessonId, 'content');
+  });
+}
+
+// ---------- center groups ----------
+
+export function upsertGroup(group: DB['groups'][number]) {
+  mutate((d) => {
+    const i = d.groups.findIndex((g) => g.id === group.id);
+    if (i >= 0) d.groups[i] = group;
+    else d.groups.push(group);
+  });
+}
+
+export function saveGroupSlots(groupId: string, slots: { day: string; time: string }[]) {
+  mutate((d) => {
+    const g = d.groups.find((x) => x.id === groupId);
+    if (!g) return;
+    g.slots = slots;
+    log(d, 'u-teacher', 'أ/ عماد عادل', 'عدّل مواعيد مجموعة', `${g.name}: ${slots.map((s) => `${s.day} ${s.time}`).join(' · ') || 'بدون مواعيد'}`, 'content');
   });
 }

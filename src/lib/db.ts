@@ -7,8 +7,8 @@ import { ALL_QUESTIONS } from '@/data/questions';
 import { ACHIEVEMENTS, CHALLENGES, FAQ, FIGURES, FLASHCARDS, TESTIMONIALS, TIMELINE, TOP_STUDENTS } from '@/data/extras';
 import { ACTIVITY, ATTENDANCE, CENTER_STUDENTS, CODES, COUPONS, GROUPS, NOTIFICATIONS, TICKETS, TRANSACTIONS, USERS, WALLET_ENTRIES, SUBSCRIPTIONS } from '@/data/people';
 
-export const DB_KEY = 'atlas.db.v3';
-export const DB_VERSION = 3;
+export const DB_KEY = 'atlas.db.v4';
+export const DB_VERSION = 4;
 
 const PROGRESS: LectureProgress[] = [
   { studentId: 'u-student', lectureId: 'c-sec3-hist-t1-l1', positionSec: 1680, completed: true, completedAt: '2026-11-10T19:20:00.000Z', updatedAt: '2026-11-10T19:20:00.000Z' },
@@ -36,6 +36,16 @@ const HOMEWORKS: Homework[] = [
   { id: 'hw-2', lectureId: 'c-sec3-hist-t1-l2', studentId: 'u-student', submittedAt: null, grade: null, text: '' },
 ];
 
+// Single-lecture price derived from the course price and its lecture count.
+function pricedLectures() {
+  return structuredClone(LECTURES).map((l) => {
+    const course = COURSES.find((c) => c.id === l.courseId);
+    const count = LECTURES.filter((x) => x.courseId === l.courseId).length || 1;
+    const price = Math.max(20, Math.round(((course?.price ?? 0) / count) / 5) * 5);
+    return { ...l, price };
+  });
+}
+
 export function buildSeed(): DB {
   return {
     version: DB_VERSION,
@@ -49,7 +59,7 @@ export function buildSeed(): DB {
     users: structuredClone(USERS),
     grades: GRADES,
     courses: structuredClone(COURSES),
-    lectures: structuredClone(LECTURES),
+    lectures: pricedLectures(),
     questions: structuredClone(ALL_QUESTIONS),
     exams: structuredClone(EXAMS),
     attempts: structuredClone(ATTEMPTS),
